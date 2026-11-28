@@ -41,32 +41,29 @@ Trial:
 """
 
 model = EpiModel(
-    name="RCT AoN Model",
+    name="RCT leaky Model",
     compartments=["S", "E", "I", "A", "R", # general population
                   "Sp","Ep", "Ip", "PI", # Placebo arm 
                   "V", "Sv", "Ev", "Iv", "VI"  # Vaccine arm: success
                   ],
     parameters={"beta": 0.486, 
                 "beta_a": 0.486*0.5,
-                "gamma": 0.333,
+                "gamma": 0.2,
                 "sigma": 0.666,
                 "w": 0, #0.0056,
                 "VE": 0.6
                 }
 )
 
-## Not currently implementing age stratification, so this isn't really doing anything 
-# epydemix's age strat and contact matrix for South Korea. As is it has less compartments than the og paper and the contact matrix maybe looks a little different, but I figure we can decide if that really matters later.
-pop = load_epydemix_population(population_name="South_Korea")
-model.set_population(pop)
 
-## Set up recruitment rate parameter: mean 3.5 days for the first 4 weeks, then 0
+## Set up recruitment rate parameter: recruit 0.08% of the population over 4 weeks
 start = "2024-01-01"
-end = "2024-03-01"
+end = "2024-9-01"
 timeperiod = compute_simulation_dates(start_date=start, end_date=end)
 
 rec_period = 7*4  # 4 weeks
-recruitment = [1/3.5]*(rec_period) + [0]*(len(timeperiod)-rec_period)
+rec_rate = 4/5000/rec_period
+recruitment = [rec_rate]*(rec_period) + [0]*(len(timeperiod)-rec_period)
 
 model.add_parameter(parameter_name="recruitment_rate", value = recruitment)
 
@@ -76,6 +73,7 @@ model.add_parameter(parameter_name="recruitment_rate", value = recruitment)
 # Trial recruitment
 model.add_transition(source="S", target="Sp", params="1/2*recruitment_rate", kind="spontaneous")
 model.add_transition(source="S", target="V", params="1/2*recruitment_rate", kind="spontaneous")
+
 # Transmissions: Infectious compartments
 model.add_transition(source="S", target="E", params=("beta", "I"), kind="mediated") 
 model.add_transition(source="S", target="E", params=("beta", "Ip"), kind="mediated") 
@@ -146,12 +144,15 @@ results = model.run_simulations(
 
 # Extract and plot quantiles of compartment counts
 df_quantiles = results.get_quantiles_compartments()
-plot_quantiles(df_quantiles, columns=[ "S_total", "E_total", "I_total","R_total"]) # Plot just gen pop
-plot_quantiles(df_quantiles, columns=[ "Ip_total", "Iv_total"]) # Plot trial infection compartments
+plot_quantiles(df_quantiles, columns=[ "S_total", "E_total", "A_total","I_total","R_total"]) # gen pop
+plot_quantiles(df_quantiles, columns=["E_total", "A_total","I_total",]) # Gen pop infections
+plot_quantiles(df_quantiles, columns=[ "Sp_total", "Ep_total", "Ip_total","PI_total"]) # placebo arm
+plot_quantiles(df_quantiles, columns=["Sv_total", "Ev_total", "Iv_total","VI_total", "V_total",]) # vaccine arm
+
 
 ## Compute VE estimate
 dfq = df_quantiles
-finals = dfq[(dfq['date'] == end + " 00:00:00") & (dfq['quantile'] == 0.5)] # Median cumulative compartment count at final time
+finals = dfq[(dfq['date'] == end + " 00:00:00") & (dfq['quantile'] == 0.5)] # Median compartment count at final time
 
 VEhat = 1 - finals['VI_total']/finals['PI_total'] # 1 - (vaccine arm infections)/(placebo arm infections)
 print("VE estimate: ", VEhat) 
