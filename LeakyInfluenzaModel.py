@@ -57,13 +57,21 @@ model = EpiModel(
 
 
 ## Set up recruitment rate parameter: recruit 0.08% of the population over 4 weeks
+# Simulation start/end dates
 start = "2024-01-01"
 end = "2024-9-01"
-timeperiod = compute_simulation_dates(start_date=start, end_date=end)
+
+# Recruitment period start/end dates
+# !! this is what you would update to change the RCT timing
+rec_start = "2024-01-01"
+rec_end = "2024-01-28"
+
+pre_rec = compute_simulation_dates(start_date=start, end_date=rec_start)
+post_rec = compute_simulation_dates(start_date=rec_end, end_date=end)
 
 rec_period = 7*4  # 4 weeks
 rec_rate = 4/5000/rec_period
-recruitment = [rec_rate]*(rec_period) + [0]*(len(timeperiod)-rec_period)
+recruitment = [0]*len(pre_rec)+[rec_rate]*rec_period+[0]*len(post_rec)
 
 model.add_parameter(parameter_name="recruitment_rate", value = recruitment)
 
