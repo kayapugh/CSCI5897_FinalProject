@@ -9,7 +9,7 @@ from csci5897_finalproject.estimators import estimate_ve, window_counts
 def test_window_counts_by_hand():
     x = np.array([0, 0, 2, 4, 6, 8, 10.0])
     s = np.array([10, 9, 8, 7, 6, 5, 4.0])
-    assert window_counts(x, s, entry_day=2, followup=3) == (16.0, 17.0)
+    assert window_counts(x, s, entry_day=2, followup=3) == (16.0, 19.5)
 
 
 def test_window_past_end_of_series_raises():
@@ -41,6 +41,11 @@ def test_no_placebo_cases_is_blank():
     assert r["status"] == "no_placebo_cases"
     for k in ("ve_risk_pct", "ve_risk_lo", "ve_risk_hi", "ve_rate_pct", "ve_rate_lo", "ve_rate_hi"):
         assert math.isnan(r[k])
+    assert estimate_ve(40, 0, 1000, 1000, 1000, 1000)["status"] == "no_placebo_cases"
+
+
+def test_ten_cases_in_both_arms_is_ok():
+    assert estimate_ve(10, 10, 1000, 1000, 1000, 1000)["status"] == "ok"
 
 
 def test_no_vaccine_cases():

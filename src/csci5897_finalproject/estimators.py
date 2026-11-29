@@ -15,9 +15,10 @@ def window_counts(
     d0, end = entry_day, entry_day + followup
     if min(len(infections), len(uninfected)) < end + 1:
         raise ValueError(f"follow-up needs days up to {end}, but the series is too short")
-    # entry is spread over day d0, so the first and last days count half
+    # entry is spread over day d0: infections count all of day d0 and half of day d0+F,
+    # person-time counts half of each of those two days
     total = infections[d0:end].sum() + 0.5 * infections[end]
-    person_time = 0.5 * uninfected[d0] + uninfected[d0 + 1:end].sum()
+    person_time = 0.5 * uninfected[d0] + uninfected[d0 + 1:end].sum() + 0.5 * uninfected[end]
     return float(total), float(person_time)
 
 
