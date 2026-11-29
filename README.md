@@ -11,10 +11,11 @@ Requires [uv](https://docs.astral.sh/uv/). `uv run` installs the locked dependen
 ```sh
 uv run python -m csci5897_finalproject.sweep   # simulate and check; writes results/
 uv run python -m csci5897_finalproject.plots   # draws figures/ from results/ (no simulation)
+uv run python scripts/assumption_checks.py     # the two checks quoted under Limitations
 uv run pytest                                  # tests
 ```
 
-The sweep and the tests each took about 70 seconds on the machine that made these results; the sweep uses all cores. A second run there gave identical CSV files. Options: `sweep --out DIR --workers N`; `plots --results DIR --figures DIR`.
+The sweep and the tests each took about 70 seconds on the machine that made these results; the sweep uses all cores. A second run there gave identical CSV files. Options: `sweep --out DIR --workers N --seed N`; `plots --results DIR --figures DIR`.
 
 ## Model
 
@@ -75,13 +76,15 @@ Without waning. VE cells are `AoN / leaky` in percent.
 | +20% (one sparse row) | 91 | 825 | 32 | 60.0 / 59.2 | 59.9 / 59.3 | 60.7 / 60.1 |
 | +30% (all sparse) | 99 | 502 | 17 | 59.7 / 59.9 | 59.6 / 60.0 | 60.0 / 60.4 |
 
-- **Cumulative-risk VE:** AoN stays at about 60% (59.6 to 60.0). Leaky falls below 60% as exposure accumulates (54.5 to 60.1), most for early starts with long follow-up. Values just above 60% occur only in sparse +30% rows and are simulation noise: without waning, leaky VE cannot exceed 60% in this model.
-- **Incidence-rate VE:** AoN rises with follow-up for starts -30% to +20%, up to 67.3% (flat at about 60% for +30%). Leaky also departs from 60% for early starts with long follow-up, but less: 59.7 to 62.4. The independent calculation shows the same pattern. In both cases the two arms accumulate person-time differently as people are infected.
+The table and the figures show one random seed. At +20% and +30%, a VE value moves by up to 1.2 points between six seeds, and the AoN-minus-leaky difference by up to 1.5 points; in this run that difference is under 1 point in every row at those starts. **AoN-vs-leaky differences at +20% and +30% are therefore not resolved**, and which late rows show leaky above AoN depends on the seed. At +10% the difference (under 1 point in this run) is also within the noise: one row there reverses in two of the six seeds (see [Seed noise](#seed-noise)).
+
+- **Cumulative-risk VE:** AoN stays at about 60% (59.6 to 60.0). Leaky falls below 60% as exposure accumulates (54.5 to 60.1), most for early starts with long follow-up. In this run, values just above 60% occur only in sparse +30% rows; they are simulation noise: without waning, leaky VE cannot exceed 60% in this model.
+- **Incidence-rate VE:** AoN rises with follow-up for starts -30% to +20%, up to 67.3%. At +30% it is 59.9 to 60.0% in this run with no steady rise; the independent calculation rises slightly there, from 60.2% at 14 days to 60.4% at 84, which is less than the seed noise. Leaky also departs from 60% for early starts with long follow-up, but less: 59.7 to 62.4. The independent calculation shows the same pattern. In both cases the two arms accumulate person-time differently as people are infected.
 - **With waning,** cumulative-risk VE is 54.1 to 58.1 for AoN and 49.5 to 58.6 for leaky; incidence-rate VE is 56.5 to 62.0 and 56.7 to 58.8.
-- **AoN vs leaky:** the largest gap in cumulative-risk VE is 5.4 points (-30%, 84 days, no waning). In the late-start rows where leaky comes out above AoN (+30%; with waning also +20%), the gap is under 0.7 points and the independent calculation has AoN higher, so the reversal is simulation error.
+- **AoN vs leaky:** the largest gap in cumulative-risk VE is 5.4 points (-30%, 84 days, no waning). In this run, leaky comes out above AoN in 12 late-start rows (+30%; with waning also +20%), by under 0.7 points; the independent calculation has AoN higher in all of them, so the reversal is simulation error. Across the six seeds, 0 to 12 rows reverse, all at +10% or later (at +10% only the 14-day row with waning).
 - **Precision:** cases, not incidence on the start day, drive the ranges. Starts -30% and +30% begin at similar incidence but have 282 and 17 placebo cases (28 days). AoN risk VE ranges at 28 days, no waning: 50.6 to 67.5 (-30%), 42.0 to 72.3 (peak), 2.4 to 83.4 (+30%). Follow-up beyond 56 days adds few cases.
 - **No single trial clearly separates the vaccines:** in every scenario the two ranges overlap and each estimate lies inside the other's range (this is not a test).
-- **Sparse rows (17 of 112):** all 16 rows at +30%, plus AoN without waning at +20% with 14 days (9.95 vaccine cases; leaky has 10.004).
+- **Sparse rows (17 of 112):** all 16 rows at +30%, plus AoN without waning at +20% with 14 days. That last one is marginal (9.95 vaccine cases against a threshold of 10; leaky has 10.004): across the six seeds the row has 9.8 to 10.0 cases for AoN and 9.8 to 10.1 for leaky.
 
 ## Independent check
 
@@ -92,7 +95,53 @@ Without waning. VE cells are `AoN / leaky` in percent.
 | -30% to +10% | 1.0 point | 0.48 / 0.51 | 3% | 2.1% |
 | +20%, +30% | 2.0 points | 0.74 / 0.75 | 6% | 3.4% |
 
-All 112 rows pass. The largest VE gaps are leaky with waning at late starts, where the simulation is higher than the check; the cause has not been investigated. Do not read VE differences below about 0.75 points as effects without comparing `validation.csv`.
+All 112 rows pass. The largest VE gaps in this run are leaky with waning at starts +20% and +30%, where the simulation's cumulative-risk VE is 0.52 to 0.74 points above the check. This excess is consistent with seed noise: across the six seeds below, the cumulative-risk VE difference in those same rows runs from -0.53 to +0.74, so its size and sign change with the seed.
+
+### Seed noise
+
+Each cohort is one random run, so results move with the seed. The table gives the largest difference between any two of six runs, over all vaccines, waning rates and follow-ups: the default seed and seeds 0, 1, 3, 4 and 5. All six have peak day 76 and therefore the same start days. These are the largest values seen in six runs, not limits.
+
+| Start | Risk VE (points) | Rate VE (points) | AoN minus leaky, risk VE (points) |
+|---|---|---|---|
+| -30% | 0.43 | 0.43 | 0.44 |
+| -20% | 0.56 | 0.55 | 0.61 |
+| -10% | 0.56 | 0.55 | 0.62 |
+| 0% | 0.99 | 0.98 | 1.08 |
+| +10% | 0.88 | 0.88 | 1.06 |
+| +20% | 1.18 | 1.19 | 1.47 |
+| +30% | 1.12 | 1.12 | 1.13 |
+
+Do not read a difference smaller than the figure for its start as an effect without comparing `validation.csv`. All six runs passed all 112 rows; the closest to a limit was placebo risk, 2.8% against 3% (starts to +10%) and 4.0% against 6% (later).
+
+To reproduce this section and the other six-seed figures (`results/` must hold the default-seed run):
+
+```sh
+for s in 0 1 3 4 5; do
+  uv run python -m csci5897_finalproject.sweep --out /tmp/seeds/seed$s --seed $s
+done
+uv run python - <<'EOF'
+import pandas as pd
+
+dirs = ["results"] + [f"/tmp/seeds/seed{s}" for s in (0, 1, 3, 4, 5)]
+runs, checks = (pd.concat(pd.read_csv(f"{d}/{name}.csv").assign(run=d.split("/")[-1]) for d in dirs)
+                for name in ("fixed_n_results", "validation"))
+keys = ["waning_rate", "start_offset_pct", "followup_days"]
+ve = runs.pivot_table(index=keys + ["run"], columns="vaccine_model", values=["ve_risk_pct", "ve_rate_pct"])
+ve["gap", ""] = ve["ve_risk_pct", "aon"] - ve["ve_risk_pct", "leaky"]
+spread = (ve.groupby(keys).max() - ve.groupby(keys).min()).groupby("start_offset_pct").max()
+print(pd.DataFrame({"risk": spread["ve_risk_pct"].max(axis=1), "rate": spread["ve_rate_pct"].max(axis=1),
+                    "aon_minus_leaky": spread["gap", ""]}).round(2))
+print("rows with leaky above AoN", (ve["gap", ""] < 0).groupby("run").sum(), sep="\n")
+print("of those, at +10% or earlier", ve[ve["gap", ""] < 0].query("start_offset_pct <= 10").index.tolist())
+late = checks.query("vaccine_model == 'leaky' and waning_rate > 0 and start_offset_pct >= 20")
+print("leaky waning late rows, simulation - check", late.groupby("run").ve_risk_diff.agg(["min", "max"]).round(2), sep="\n")
+checks["early"] = checks.start_offset_pct <= 10
+print("all passed", checks.passed.all())
+print(checks.assign(risk=checks.risk_diff_pct.abs()).groupby("early").risk.max().round(1))
+marginal = runs.query("waning_rate == 0 and start_offset_pct == 20 and followup_days == 14")
+print(marginal[["run", "vaccine_model", "cases_vaccine"]].round(2).to_string(index=False))
+EOF
+```
 
 ## Problems in the original scripts
 
@@ -111,11 +160,11 @@ All 112 rows pass. The largest VE gaps are leaky with waning at late starts, whe
 ## Limitations
 
 - No age structure, which likely explains part of the difference from the paper (not tested).
-- Trial vaccination does not affect transmission. An earlier one-off test with the full trial (not part of this code) changed placebo cases by 2 to 4% and VE by at most 0.15 points.
+- Trial vaccination does not affect transmission. `scripts/assumption_checks.py` estimates what this leaves out in the differential equations, with the vaccine arm changing the susceptibles (AoN: the protected 60% of its 2,000 people leave them; leaky: all 2,000 are infected at 40% of the normal rate; no waning; starts -30% and peak; 28 and 84 days): expected placebo cases fall by 2.3 to 3.7%, cumulative-risk VE changes by at most 0.16 points and incidence-rate VE by at most 0.22.
 - Asymptomatic infections are not cases but do end person-time; a real trial would not see them.
 - Cases are dated by infection, about 1.5 days before symptom onset.
-- The peak day, and so each start day, depends on the arbitrary 10 initial infections.
+- The peak day, and so the start days, depend on the arbitrary 10 initial infections and on the random seed. The curve is flat at the top (days 75 to 77 are within about 0.2% in `results/epidemic_curve.csv`), so a seed can move the peak by a day: seed 2 gives day 75 and seed 8 day 77. Start days are computed from the peak, so most move with it (a peak of 75 puts every start except -10% one or two days earlier).
 - Waning results differ from the paper's (AoN, trial at peak, 28 days: 56.9% here, their influenza 59.4%); their method is not published in enough detail to explain it.
 - The 0.025-day time step leaves up to a few percent error in absolute risk; VE is much less affected.
-- The incidence-rate range has not been checked by simulation. In an earlier one-off test, the cumulative-risk range captured 92 to 95% of simulated trials; it is least accurate for sparse scenarios.
+- The incidence-rate range has not been checked by simulation. Assuming independent binomial case counts in the two arms, the cumulative-risk range captured 93.1 to 95.1% of simulated trials in the 95 `ok` rows (median 94.7%) and 91.0 to 93.3% in the 17 `sparse` rows (median 92.5%); trials with no placebo cases count as missed (`scripts/assumption_checks.py`).
 - Do not compare against the paper's influenza labels in Figure 4 or the `q` rows of Table S3, which appear copied from the COVID-like results.

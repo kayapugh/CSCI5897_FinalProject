@@ -97,7 +97,7 @@ A stash on the original author's machine (`stash@{0}`) holds a partial fix for p
 
 ## 6. Trial and follow-up
 
-**Cohorts.** For each enrollment day `e = start + k`, `k = 0..27`, run the model once with one cohort of 4000/28 people. Following Kim et al., the cohort moves from `S` into the arms on entry day `d0 = e + 14`, spread over that day. Only people still susceptible enter, so 4,000 is the number of **eligible** participants (about 1,997 to 2,001 per arm because of competing transitions). The vaccine acts and starts waning from entry.
+**Cohorts.** For each enrollment day `e = start + k`, `k = 0..27`, run the model once with one cohort of 4000/28 people. Following Kim et al., the cohort moves from `S` into the arms on entry day `d0 = e + 14`, spread over that day. Only people still susceptible enter, so 4,000 is the number of **eligible** participants (about 1,995 to 2,002 per arm because of competing transitions). The vaccine acts and starts waning from entry.
 
 **Scaling.** Multiply population, initial infectious and cohort size by `K = 1000`, so one stochastic epydemix run behaves like its expected value; divide all counts by `K`. Use a fixed seed derived from the scenario and record it.
 
@@ -207,18 +207,18 @@ The full sweep additionally runs the section 8 comparison on all 112 rows.
 
 ## 12. Results of the full run (`results/`, not targets)
 
-Without waning: AoN cumulative-risk VE is 59.6% to 60.0%; leaky is 54.5% to 60.1% (54.5% to 59.3% outside sparse rows), lowest for early starts with long follow-up; values above 60% are sparse +30% rows and are simulation noise. AoN incidence-rate VE rises with follow-up for starts -30% to +20% (flat at about 60% for +30%), to 67.3% for the earliest start; leaky incidence-rate VE is 59.7% to 62.4%. Results with fewer than 10 vaccine cases: AoN at +20% and 14 days (leaky has 10.004), and +30% at every follow-up; with waning, only +30%. Late starts have few cases. No single trial of 4,000 clearly separates the two vaccines. All 112 rows pass the section 8 check: largest VE differences 0.51 points (starts to +10%) and 0.75 (later); largest placebo-risk differences 2.1% and 3.4%.
+Without waning: AoN cumulative-risk VE is 59.6% to 60.0%; leaky is 54.5% to 60.1% (54.5% to 59.3% outside sparse rows), lowest for early starts with long follow-up; values above 60% are sparse +30% rows and are simulation noise. AoN incidence-rate VE rises with follow-up for starts -30% to +20%, to 67.3% for the earliest start (at +30% it is 59.9% to 60.0% with no steady rise, while the independent check rises from 60.2% to 60.4%); leaky incidence-rate VE is 59.7% to 62.4%. Results with fewer than 10 vaccine cases: AoN at +20% and 14 days (leaky has 10.004), and +30% at every follow-up; with waning, only +30%. Late starts have few cases. No single trial of 4,000 clearly separates the two vaccines. All 112 rows pass the section 8 check: largest VE differences 0.51 points (starts to +10%) and 0.75 (later); largest placebo-risk differences 2.1% and 3.4%.
 
 ## 13. Limitations for the report
 
 - No age structure, which likely explains part of the difference from the paper (not tested).
-- Trial vaccination does not affect transmission (a test with the full trial changed placebo cases by 2 to 4% and VE by at most 0.15 points).
+- Trial vaccination does not affect transmission. `scripts/assumption_checks.py` (differential equations; AoN: the protected 60% of the 2,000 vaccinees leave the susceptibles; leaky: all 2,000 are infected at 40% of the normal rate; no waning; starts -30% and peak; F = 28 and 84): expected placebo cases fall by 2.3 to 3.7%, cumulative-risk VE changes by at most 0.16 points and incidence-rate VE by at most 0.22.
 - Asymptomatic infections count as neither cases nor continuing person-time; a real trial would not see them.
 - Cases are dated by infection, about 1.5 days before symptom onset.
 - Peak day, and so each start day, depends on the arbitrary 10 initial infections.
-- Waning results differ from the paper's (AoN, trial at peak, F = 28: 56.8% here against their influenza 59.4%); their method is not published in enough detail to explain it.
+- Waning results differ from the paper's (AoN, trial at peak, F = 28: 56.9% here against their influenza 59.4%); their method is not published in enough detail to explain it.
 - The `dt = 0.025` time step leaves up to a few percent error in absolute risk; VE is much less affected.
-- The incidence-rate range has not been checked by simulation; the cumulative-risk range captured 92 to 95% of simulated trials, and is least accurate for sparse scenarios.
+- The incidence-rate range has not been checked by simulation. With independent binomial case counts (`scripts/assumption_checks.py`), the cumulative-risk range captured 93.1 to 95.1% of simulated trials in `ok` rows (median 94.7%) and 91.0 to 93.3% in `sparse` rows (median 92.5%).
 - Do not compare against the paper's influenza labels in Figure 4 or the `q` rows of Table S3, which appear copied from the COVID-like results.
 
 ## 14. Next milestone
