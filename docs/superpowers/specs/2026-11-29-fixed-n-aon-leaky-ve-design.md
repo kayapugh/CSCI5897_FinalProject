@@ -107,7 +107,7 @@ A stash on the original author's machine (`stash@{0}`) holds a partial fix for p
 
 - infections = `sum(x[d0 : d0+F]) + 0.5 * x[d0+F]` (Python slice: end excluded)
 - cases = `0.5 * infections` (symptomatic endpoint **(call)**, counted by infection date, not symptom onset)
-- person-time = `0.5 * s[d0] + sum(s[d0+1 : d0+F])` days, ending at **any** infection **(call)**
+- person-time = `0.5 * s[d0] + sum(s[d0+1 : d0+F]) + 0.5 * s[d0+F]` days, ending at **any** infection **(call)**
 
 Uninfected compartments: `Sp`; AoN `Svf`, `V`, `Sv`; leaky `V`, `Sv`. Infection flows: `Sp_to_Ep`; AoN `Svf_to_Evf`, `Sv_to_Ev`; leaky `V_to_Ev`, `Sv_to_Ev`. A scenario is the sum over its 28 cohorts; one run per cohort covers all four F.
 

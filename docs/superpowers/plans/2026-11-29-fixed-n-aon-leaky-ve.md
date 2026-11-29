@@ -183,7 +183,7 @@ from csci5897_finalproject.estimators import estimate_ve, window_counts
 def test_window_counts_by_hand():
     x = np.array([0, 0, 2, 4, 6, 8, 10.0])
     s = np.array([10, 9, 8, 7, 6, 5, 4.0])
-    assert window_counts(x, s, entry_day=2, followup=3) == (16.0, 17.0)
+    assert window_counts(x, s, entry_day=2, followup=3) == (16.0, 19.5)
 
 
 def test_window_past_end_of_series_raises():
@@ -233,7 +233,7 @@ def test_sparse_flag_keeps_estimate(a, c):
 - [ ] **Step 2: Run, expect failure** — `uv run pytest tests/test_estimators.py -q`
 - [ ] **Step 3: Implement `estimators.py`**
 
-`window_counts`: with `d0 = entry_day`, `F = followup`; require `len >= d0 + F + 1`; infections `x[d0:d0+F].sum() + 0.5*x[d0+F]`; person-time `0.5*s[d0] + s[d0+1:d0+F].sum()`. Formulas for `estimate_ve` are spec section 7; `status` precedence: `no_placebo_cases`, `no_vaccine_cases`, `sparse`, `ok`.
+`window_counts`: with `d0 = entry_day`, `F = followup`; require `len >= d0 + F + 1`; infections `x[d0:d0+F].sum() + 0.5*x[d0+F]`; person-time `0.5*s[d0] + s[d0+1:d0+F].sum() + 0.5*s[d0+F]`. Formulas for `estimate_ve` are spec section 7; `status` precedence: `no_placebo_cases`, `no_vaccine_cases`, `sparse`, `ok`.
 
 - [ ] **Step 4: Run, expect pass** — `uv run pytest tests/test_estimators.py -q`
 - [ ] **Step 5: Commit** — `git commit -m "feat: add follow-up windows and VE estimators"`
