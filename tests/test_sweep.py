@@ -1,9 +1,11 @@
 from dataclasses import replace
 
+import numpy as np
 import pandas as pd
 
 from csci5897_finalproject import check, sweep
 from csci5897_finalproject.config import Config
+from csci5897_finalproject.simulate import ArmSeries
 
 SMALL = Config(dt=0.1, start_offsets_pct=(0,), waning_rates=(0.0,), followups=(14, 28))
 
@@ -22,6 +24,42 @@ def test_results_table():
     assert (results.incidence_at_start_per_100k == at_start).all()
     for _, g in results.groupby("vaccine_model"):
         assert g.sort_values("followup_days").cases_placebo.is_monotonic_increasing
+
+
+def test_each_row_sums_its_own_cohorts(monkeypatch):
+    def code(vaccine, waning, day, arm):  # differs for every cohort and arm
+        return (day + 1_000 * (vaccine == "leaky") + 10_000 * (waning == 0.0056)
+                + 100_000 * (arm == "vaccine"))
+
+    calls = []
+
+    def fake_cohort(vaccine, waning, entry_day, config):
+        calls.append((vaccine, waning, entry_day))
+        return {
+            arm: ArmSeries(
+                entered=code(vaccine, waning, entry_day, arm),
+                # /128 is exact in binary and keeps cases below the number entered
+                infections=np.full(300, code(vaccine, waning, entry_day, arm) / 128),
+                uninfected=np.ones(300),
+            )
+            for arm in ("placebo", "vaccine")
+        }
+
+    monkeypatch.setattr(sweep, "base_epidemic", lambda config: 300 - np.abs(np.arange(251) - 76.0))
+    monkeypatch.setattr(sweep, "run_cohort", fake_cohort)
+    results, _ = sweep.run_sweep(Config(), workers=1)
+
+    assert len(results) == 112
+    assert len(calls) == len(set(calls)) == 296
+    starts = {-30: 53, -20: 61, -10: 68, 0: 76, 10: 84, 20: 91, 30: 99}
+    for r in results.itertuples():
+        assert r.trial_start_day == starts[r.start_offset_pct]
+        for arm in ("placebo", "vaccine"):
+            codes = [code(r.vaccine_model, r.waning_rate, r.trial_start_day + 14 + k, arm)
+                     for k in range(28)]
+            assert getattr(r, f"n_eligible_{arm}") == sum(codes)
+            # constant daily infections c give c * (F + 0.5) per window; half are symptomatic
+            assert getattr(r, f"cases_{arm}") == sum(0.5 * c / 128 * (r.followup_days + 0.5) for c in codes)
 
 
 def test_parallel_matches_serial():
