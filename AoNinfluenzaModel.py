@@ -21,13 +21,14 @@ from epydemix.utils import convert_to_2Darray, compute_simulation_dates
 from epydemix.population import load_epydemix_population
 
 import numpy as np
+import matplotlib.pyplot as plt
 
 
 #### Paper's parameters 
 """
 R = 1.46
 Incubation period = 1.5 days (1/sigma)
-Infectious period = 3 days (1/gamma)
+Infectious period = 5 days mild, 3 days severe/asymptomatic (1/gamma)
 Asx prop: 50% [35%, 65%]
 Asx reduction ratio: 50% [35%, 65%]
 
@@ -47,27 +48,37 @@ model = EpiModel(
                   "Svf", "Evf", "Ivf", "VI",  # Vaccine arm: failure 
                   "V", "Sv", "Ev", "Iv"  # Vaccine arm: success
                   ],
-    parameters={"beta": 0.486,
+    parameters={"beta": 0.486, 
                 "beta_a": 0.486*0.5,
-                "gamma": 0.333,
+                "gamma": 0.33,
                 "sigma": 0.666,
-                "w": 0.0056,
+                "w": 0, #0.0056,
                 "VE": 0.6
                 }
 )
 
-## Not currently implementing age stratification, so this isn't really doing anything 
-# epydemix's age strat and contact matrix for South Korea. As is it has less compartments than the og paper and the contact matrix maybe looks a little different, but I figure we can decide if that really matters later.
-pop = load_epydemix_population(population_name="South_Korea")
-model.set_population(pop)
 
-## Set up recruitment rate parameter: mean 3.5 days for the first 4 weeks, then 0
+### Initial conditions:
+N = model.population.Nk[0]
+s0 = 0.9999
+i0 = 0.0001
+
+## Set up recruitment rate parameter: recruit 0.08% of the population over 4 weeks
+# Simulation start/end dates
 start = "2024-01-01"
-end = "2024-03-01"
-timeperiod = compute_simulation_dates(start_date=start, end_date=end)
+end = "2024-9-01"
+
+# Recruitment period start/end dates
+# !! this is what you would update to change the RCT timing
+rec_start = "2024-01-01"
+rec_end = "2024-01-28"
+
+pre_rec = compute_simulation_dates(start_date=start, end_date=rec_start)
+post_rec = compute_simulation_dates(start_date=rec_end, end_date=end)
 
 rec_period = 7*4  # 4 weeks
-recruitment = [1/3.5]*(rec_period) + [0]*(len(timeperiod)-rec_period)
+rec_rate = 4/5000/rec_period
+recruitment = [0]*(len(pre_rec)-1)+[rec_rate]*rec_period+[0]*(len(post_rec)-1)
 
 model.add_parameter(parameter_name="recruitment_rate", value = recruitment)
 
@@ -138,10 +149,6 @@ model.add_transition(source="Ev", target="A", params="sigma", kind="spontaneous"
 model.add_transition(source="Iv", target="VI", params="gamma", kind="spontaneous")
 
 
-### Initial conditions:
-N = model.population.Nk
-s0 = 0.9999
-i0 = 0.0001
 
 ## Run simulations
 results = model.run_simulations(
@@ -153,13 +160,35 @@ results = model.run_simulations(
 
 # Extract and plot quantiles of compartment counts
 df_quantiles = results.get_quantiles_compartments()
-plot_quantiles(df_quantiles, columns=[ "S_total", "E_total", "I_total","R_total"]) # Plot just gen pop
-plot_quantiles(df_quantiles, columns=[ "Ip_total", "Ivf_total", "Iv_total"]) # Plot trial infection compartments
+plot_quantiles(df_quantiles, columns=[ "S_total", "E_total", "A_total","I_total","R_total"], ax=plt.subplots(figsize=(10, 4), dpi=100)[1], legend_loc="center left") # gen pop
+plot_quantiles(df_quantiles, columns=["E_total", "A_total","I_total",], ax=plt.subplots(figsize=(10, 4), dpi=100)[1]) # Gen pop infections
+plot_quantiles(df_quantiles, columns=[ "Sp_total", "Ep_total", "Ip_total","PI_total"], ax=plt.subplots(figsize=(10, 4), dpi=100)[1]) # placebo arm
+plot_quantiles(df_quantiles, columns=["Sv_total", "Ev_total", "Iv_total","VI_total", "V_total",], ax=plt.subplots(figsize=(10, 4), dpi=100)[1]) # vaccine arm
+
 
 ## Compute VE estimate
 dfq = df_quantiles
 finals = dfq[(dfq['date'] == end + " 00:00:00") & (dfq['quantile'] == 0.5)] # Median cumulative compartment count at final time
 
 VEhat = 1 - finals['VI_total']/finals['PI_total'] # 1 - (vaccine arm infections)/(placebo arm infections)
-print("VE estimate: ", VEhat) 
+print("VE estimate: ", VEhat)
+plt.show()  # plot_quantiles never shows figures itself
+
+
+''' Plots!
+plot_quantiles(df_quantiles, columns=[ "Svf_total", "Evf_total", "Ivf_total","VI_total"]) # Plot just gen pop
+plot_quantiles(df_quantiles, columns=[ "V_total","Sv_total", "Ev_total", "Iv_total","VI_total"]) # Plot just gen pop
+
+plot_quantiles(df_quantiles, columns=["Ep_total", "Ip_total"]) # Plot just gen pop
+plot_quantiles(df_quantiles, columns=["Evf_total", "Ivf_total"]) # Plot just gen pop
+plot_quantiles(df_quantiles, columns=["Ev_total", "Iv_total"]) # Plot just gen pop
+
+
+
+plot_quantiles(df_quantiles, columns=[ "Ip_total", "Ivf_total", "Iv_total"]) # Plot trial infection compartments
+plot_quantiles(df_quantiles, columns=[ "PI_total", "VI_total"]) # Cumulative infections by arm
+plot_quantiles(df_quantiles, columns=[ "Sp_total", "Svf_total", "V_total"]) # Plot trial infection compartments
+
+plot_quantiles(df_quantiles, columns=[ "E_total", "A_total","I_total"]) # Plot just gen pop
+'''
 
