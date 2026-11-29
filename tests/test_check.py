@@ -43,21 +43,25 @@ def test_curve_ending_before_last_window_is_an_error():
         check.expected(FLAT, "aon", 0.0, 200, 84, C)
 
 
-def rows(offset, ve_shift=0.0, risk_factor=1.0):
+def rows(offset, ve_shift=0.0, risk_factor=1.0, rate_shift=0.0):
     r = check.expected(FLAT, "aon", 0.0, 30, 84, C)
     return pd.DataFrame([dict(vaccine_model="aon", waning_rate=0.0, start_offset_pct=offset,
                               trial_start_day=30, followup_days=84,
-                              ve_risk_pct=r["ve_risk_pct"] + ve_shift, ve_rate_pct=r["ve_rate_pct"],
+                              ve_risk_pct=r["ve_risk_pct"] + ve_shift,
+                              ve_rate_pct=r["ve_rate_pct"] + rate_shift,
                               risk_placebo=r["risk_placebo"] * risk_factor)])
 
 
-@pytest.mark.parametrize("offset,ve_shift,risk_factor,passed", [
-    (0, 0.0, 1.0, True), (0, 0.9, 1.0, True), (0, 1.5, 1.0, False), (20, 1.5, 1.0, True),
-    (20, 2.5, 1.0, False), (10, 0.0, 1.04, False), (20, 0.0, 1.05, True), (30, 0.0, 0.93, False),
-    (0, np.nan, 1.0, False),
+@pytest.mark.parametrize("offset,ve_shift,risk_factor,rate_shift,passed", [
+    (0, 0.0, 1.0, 0.0, True), (0, 0.9, 1.0, 0.0, True), (0, 1.5, 1.0, 0.0, False),
+    (20, 1.5, 1.0, 0.0, True), (20, 2.5, 1.0, 0.0, False), (10, 0.0, 1.04, 0.0, False),
+    (20, 0.0, 1.05, 0.0, True), (30, 0.0, 0.93, 0.0, False), (0, np.nan, 1.0, 0.0, False),
+    (0, -1.5, 1.0, 0.0, False), (0, 0.0, 1.0, 1.5, False), (0, 0.0, 1.0, -1.5, False),
+    (20, 0.0, 1.0, 1.5, True), (0, 0.0, 1.0, np.nan, False), (0, 0.0, np.nan, 0.0, False),
 ])
-def test_thresholds(offset, ve_shift, risk_factor, passed):
-    assert bool(check.validate(rows(offset, ve_shift, risk_factor), C, FLAT)["passed"].iloc[0]) is passed
+def test_thresholds(offset, ve_shift, risk_factor, rate_shift, passed):
+    table = rows(offset, ve_shift, risk_factor, rate_shift)
+    assert bool(check.validate(table, C, FLAT)["passed"].iloc[0]) is passed
 
 
 def test_validate_solves_the_epidemic_when_no_curve_is_given():
