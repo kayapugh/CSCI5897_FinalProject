@@ -58,6 +58,7 @@ def test_cohort_enters_only_on_entry_day_and_cases_accumulate():
     for a in arms.values():
         assert a.entered == pytest.approx(4000 / 28 / 2, rel=0.01)
         assert a.infections[:80].sum() == 0 and a.uninfected[:80].sum() == 0
+        assert a.uninfected[80] + a.infections[80] == pytest.approx(a.entered)
         counts = [window_counts(a.infections, a.uninfected, 80, f)[0] for f in FAST.followups]
         assert counts == sorted(counts) and counts[0] > 0
 
