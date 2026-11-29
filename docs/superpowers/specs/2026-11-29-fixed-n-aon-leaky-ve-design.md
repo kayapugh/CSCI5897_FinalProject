@@ -205,9 +205,9 @@ Fast tests (single cohorts or small grids):
 
 The full sweep additionally runs the section 8 comparison on all 112 rows.
 
-## 12. Expected results (from throwaway runs, not targets)
+## 12. Results of the full run (`results/`, not targets)
 
-Without waning: AoN cumulative-risk VE stays within about 0.5 points of 60%; leaky ranges from about 54.3% to 59.3%, lowest for early starts with long follow-up. AoN incidence-rate VE rises with follow-up, to about 67% for the earliest start. Results with fewer than 10 vaccine cases: +20% at 14 days, and +30% at every follow-up. Late starts have few cases. No single trial of 4,000 clearly separates the two vaccines.
+Without waning: AoN cumulative-risk VE is 59.6% to 60.0%; leaky is 54.5% to 60.1% (54.5% to 59.3% outside sparse rows), lowest for early starts with long follow-up; values above 60% are sparse +30% rows and are simulation noise. AoN incidence-rate VE rises with follow-up for starts -30% to +20% (flat at about 60% for +30%), to 67.3% for the earliest start; leaky incidence-rate VE is 59.7% to 62.4%. Results with fewer than 10 vaccine cases: AoN at +20% and 14 days (leaky has 10.004), and +30% at every follow-up; with waning, only +30%. Late starts have few cases. No single trial of 4,000 clearly separates the two vaccines. All 112 rows pass the section 8 check: largest VE differences 0.51 points (starts to +10%) and 0.75 (later); largest placebo-risk differences 2.1% and 3.4%.
 
 ## 13. Limitations for the report
 
