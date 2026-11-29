@@ -77,7 +77,7 @@ post_rec = compute_simulation_dates(start_date=rec_end, end_date=end)
 
 rec_period = 7*4  # 4 weeks
 rec_rate = 4/5000/rec_period
-recruitment = [0]*len(pre_rec)+[rec_rate]*rec_period+[0]*len(post_rec)
+recruitment = [0]*(len(pre_rec)-1)+[rec_rate]*rec_period+[0]*(len(post_rec)-1)
 
 model.add_parameter(parameter_name="recruitment_rate", value = recruitment)
 
