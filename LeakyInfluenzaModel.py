@@ -49,7 +49,7 @@ model = EpiModel(
                   ],
     parameters={"beta": 0.486, 
                 "beta_a": 0.486*0.5,
-                "gamma": 0.2,
+                "gamma": 0.33,
                 "sigma": 0.666,
                 "w": 0, #0.0056,
                 "VE": 0.6
