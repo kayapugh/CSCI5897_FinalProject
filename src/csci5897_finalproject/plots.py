@@ -150,7 +150,9 @@ def _epidemic(results: pd.DataFrame, curve: pd.DataFrame, path: Path) -> Path:
     bottom.barh(range(len(windows)), length, left=start, height=0.6, color=MUTED, zorder=2)
     bottom.set_yticks(range(len(windows)), labels)
     bottom.invert_yaxis()
-    bottom.set_title("Recruitment windows, by trial start relative to peak")
+    delay = results["immunity_delay_days"].iloc[0]
+    bottom.set_title(f"Recruitment windows, by trial start relative to peak\n"
+                     f"(each participant enters an arm {delay} days after enrollment)")
     bottom.set_xlabel("Day of simulation")
     bottom.set_xlim(0, curve["day"].max())
     fig.suptitle("Base epidemic and trial recruitment windows")
