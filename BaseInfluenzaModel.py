@@ -8,6 +8,7 @@ from epydemix.population import load_epydemix_population
 from epydemix.population import Population
 
 import numpy as np
+import matplotlib.pyplot as plt
 
 
 #### Paper's parameters 
@@ -71,6 +72,9 @@ results = model.run_simulations(
 
 # Extract and plot quantiles of compartment counts
 df_quantiles = results.get_quantiles_compartments()
-plot_quantiles(df_quantiles, columns=[ "S_total", "E_total", "A_total","I_total","R_total"]) 
-plot_quantiles(df_quantiles, columns=["E_total", "A_total","I_total",]) # Plot just gen pop
-
+# plot_quantiles defaults to 300 dpi, too big for a screen window, so pass our own axes
+_, ax = plt.subplots(figsize=(10, 4), dpi=100)
+plot_quantiles(df_quantiles, columns=[ "S_total", "E_total", "A_total","I_total","R_total"], ax=ax, legend_loc="center left") 
+_, ax = plt.subplots(figsize=(10, 4), dpi=100)
+plot_quantiles(df_quantiles, columns=["E_total", "A_total","I_total",], ax=ax) # Plot just gen pop
+plt.show()

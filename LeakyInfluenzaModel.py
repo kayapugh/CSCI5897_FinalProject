@@ -21,6 +21,7 @@ from epydemix.utils import convert_to_2Darray, compute_simulation_dates
 from epydemix.population import load_epydemix_population
 
 import numpy as np
+import matplotlib.pyplot as plt
 
 
 #### Paper's parameters 
@@ -152,10 +153,10 @@ results = model.run_simulations(
 
 # Extract and plot quantiles of compartment counts
 df_quantiles = results.get_quantiles_compartments()
-plot_quantiles(df_quantiles, columns=[ "S_total", "E_total", "A_total","I_total","R_total"]) # gen pop
-plot_quantiles(df_quantiles, columns=["E_total", "A_total","I_total",]) # Gen pop infections
-plot_quantiles(df_quantiles, columns=[ "Sp_total", "Ep_total", "Ip_total","PI_total"]) # placebo arm
-plot_quantiles(df_quantiles, columns=["Sv_total", "Ev_total", "Iv_total","VI_total", "V_total",]) # vaccine arm
+plot_quantiles(df_quantiles, columns=[ "S_total", "E_total", "A_total","I_total","R_total"], ax=plt.subplots(figsize=(10, 4), dpi=100)[1], legend_loc="center left") # gen pop
+plot_quantiles(df_quantiles, columns=["E_total", "A_total","I_total",], ax=plt.subplots(figsize=(10, 4), dpi=100)[1]) # Gen pop infections
+plot_quantiles(df_quantiles, columns=[ "Sp_total", "Ep_total", "Ip_total","PI_total"], ax=plt.subplots(figsize=(10, 4), dpi=100)[1]) # placebo arm
+plot_quantiles(df_quantiles, columns=["Sv_total", "Ev_total", "Iv_total","VI_total", "V_total",], ax=plt.subplots(figsize=(10, 4), dpi=100)[1]) # vaccine arm
 
 
 ## Compute VE estimate
@@ -163,4 +164,5 @@ dfq = df_quantiles
 finals = dfq[(dfq['date'] == end + " 00:00:00") & (dfq['quantile'] == 0.5)] # Median compartment count at final time
 
 VEhat = 1 - finals['VI_total']/finals['PI_total'] # 1 - (vaccine arm infections)/(placebo arm infections)
-print("VE estimate: ", VEhat) 
+print("VE estimate: ", VEhat)
+plt.show()  # plot_quantiles never shows figures itself
