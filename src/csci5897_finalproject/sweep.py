@@ -3,6 +3,7 @@
 import argparse
 import sys
 from concurrent.futures import ProcessPoolExecutor
+from dataclasses import replace
 from itertools import product, repeat
 from pathlib import Path
 
@@ -83,9 +84,14 @@ def main(argv: list[str] | None = None, config: Config = Config()) -> int:
     parser = argparse.ArgumentParser(description="Run the vaccine trial scenario sweep.")
     parser.add_argument("--out", type=Path, default=Path("results"), help="output folder")
     parser.add_argument("--workers", type=int, help="parallel processes (default: one per core)")
+    parser.add_argument("--seed", type=int, help=f"random seed, 0 or more (default: {config.seed})")
     args = parser.parse_args(argv)
+    if args.seed is not None:
+        config = replace(config, seed=args.seed)
 
     args.out.mkdir(parents=True, exist_ok=True)
+    # so a crash in the check cannot leave an old file beside new results
+    (args.out / "validation.csv").unlink(missing_ok=True)
     results, curve = run_sweep(config, args.workers)
     results.to_csv(args.out / "fixed_n_results.csv", index=False)
     curve.to_csv(args.out / "epidemic_curve.csv", index=False)

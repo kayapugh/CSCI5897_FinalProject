@@ -104,6 +104,7 @@ def add_cohort(model: EpiModel, kind: str, people_per_day: np.ndarray) -> None:
     """Recruit from S into the "aon" or "leaky" arms, split 1:1.
 
     people_per_day has one entry per time step and counts both arms together.
+    Call once per freshly built model: a second call adds duplicate transitions.
     """
     shares = {"Sp": 0.5}
     if kind == "aon":

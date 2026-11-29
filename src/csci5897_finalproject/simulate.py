@@ -22,7 +22,10 @@ def _end_date(config: Config, days: int) -> str:
 
 
 def run_model(model: EpiModel, config: Config, days: int, seed) -> tuple[dict, dict]:
-    """One stochastic run; daily compartments and flows for days 0..days, scaled back down."""
+    """One stochastic run; daily compartments and flows for days 0..days, scaled back down.
+
+    The last output day holds only one time step.
+    """
     # epydemix calls pd.infer_freq; False keeps the current return type and silences pandas' warning
     with pd.option_context("future.infer_freq_returns_offset", False):
         results = model.run_simulations(

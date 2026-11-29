@@ -2,6 +2,7 @@ from dataclasses import replace
 
 import numpy as np
 import pandas as pd
+import pytest
 
 from csci5897_finalproject import check, sweep
 from csci5897_finalproject.config import Config
@@ -83,3 +84,29 @@ def test_main_fails_loudly_and_still_writes_validation(tmp_path, monkeypatch, ca
     assert sweep.main(["--out", str(tmp_path), "--workers", "1"], SMALL) == 1
     assert (tmp_path / "validation.csv").exists()
     assert "aon" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize("argv, seed", [([], SMALL.seed), (["--seed", "0"], 0), (["--seed", "7"], 7)])
+def test_seed_option(tmp_path, monkeypatch, argv, seed):
+    seen = []
+
+    def fake_sweep(config, workers):
+        seen.append(config)
+        return pd.DataFrame(), pd.DataFrame()
+
+    monkeypatch.setattr(sweep, "run_sweep", fake_sweep)
+    monkeypatch.setattr(check, "validate", lambda r, c: pd.DataFrame({"passed": [True]}))
+    assert sweep.main(["--out", str(tmp_path), *argv], SMALL) == 0
+    assert seen == [replace(SMALL, seed=seed)]
+
+
+def test_crashed_check_leaves_no_old_validation(tmp_path, monkeypatch):
+    def crash(results, config):
+        raise RuntimeError("check crashed")
+
+    monkeypatch.setattr(sweep, "run_sweep", lambda c, w: (pd.DataFrame(), pd.DataFrame()))
+    monkeypatch.setattr(check, "validate", crash)
+    (tmp_path / "validation.csv").write_text("old")
+    with pytest.raises(RuntimeError):
+        sweep.main(["--out", str(tmp_path)], SMALL)
+    assert not (tmp_path / "validation.csv").exists()
