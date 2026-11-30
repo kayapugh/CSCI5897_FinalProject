@@ -13,6 +13,8 @@ Install from conda: conda install -c conda-forge epydemix
 @author: mckayapugh
 """
 
+from datetime import datetime, timedelta
+
 from epydemix import EpiModel
 from epydemix.visualization import plot_quantiles
 
@@ -24,7 +26,7 @@ import numpy as np
 import matplotlib.pyplot as plt
 
 
-#### Paper's parameters 
+#### Paper's parameters
 """
 R = 1.46
 Incubation period = 1.5 days (1/sigma)
@@ -41,42 +43,50 @@ Trial:
 4k participants recruited over 4 weeks (3-4 per day)
 """
 
+gamma_val = 1 / 3
+beta_val = (1.46 * gamma_val) / 0.75
+
 model = EpiModel(
     name="RCT leaky Model",
     compartments=["S", "E", "I", "A", "R", # general population
-                  "Sp","Ep", "Ip", "PI", # Placebo arm 
-                  "V", "Sv", "Ev", "Iv", "VI"  # Vaccine arm: success
+                  "Sp","Ep", "Ip", "PI", "Ap", "PA",# Placebo arm
+                  "V", "Sv", "Ev", "Iv", "VI", "Av", "VA"  # Vaccine arm: success
                   ],
-    parameters={"beta": 0.486, 
-                "beta_a": 0.486*0.5,
-                "gamma": 0.33,
+    parameters={"beta": beta_val,
+                "beta_a": beta_val*0.5,
+                "gamma": gamma_val,
                 "sigma": 0.666,
-                "w": 0, #0.0056,
+                "w": 0.0056,
                 "VE": 0.6
                 }
 )
 
+### Initial conditions:
+N = model.population.Nk[0]
+s0 = 0.9999
+i0 = 0.0001
 
 ## Set up recruitment rate parameter: recruit 0.08% of the population over 4 weeks
 # Simulation start/end dates
 start = "2024-01-01"
-end = "2024-9-01"
+end = "2024-09-01"
 
 # Recruitment period start/end dates
 # !! this is what you would update to change the RCT timing
 rec_start = "2024-01-01"
 rec_end = "2024-01-28"
+follow_up_weeks = 4  # 4, 8, or 12 weeks
 
 pre_rec = compute_simulation_dates(start_date=start, end_date=rec_start)
 post_rec = compute_simulation_dates(start_date=rec_end, end_date=end)
 
 rec_period = 7*4  # 4 weeks
-rec_rate = 4/5000/rec_period
+rec_rate = 4000/np.sum(N)/rec_period
 recruitment = [0]*(len(pre_rec)-1)+[rec_rate]*rec_period+[0]*(len(post_rec)-1)
 
 model.add_parameter(parameter_name="recruitment_rate", value = recruitment)
 
-### Add transitions: 
+### Add transitions:
 
 # -- General population
 # Trial recruitment
@@ -84,64 +94,68 @@ model.add_transition(source="S", target="Sp", params="1/2*recruitment_rate", kin
 model.add_transition(source="S", target="V", params="1/2*recruitment_rate", kind="spontaneous")
 
 # Transmissions: Infectious compartments
-model.add_transition(source="S", target="E", params=("beta", "I"), kind="mediated") 
-model.add_transition(source="S", target="E", params=("beta", "Ip"), kind="mediated") 
-model.add_transition(source="S", target="E", params=("beta", "Iv"), kind="mediated") 
+model.add_transition(source="S", target="E", params=("beta", "I"), kind="mediated")
+model.add_transition(source="S", target="E", params=("beta", "Ip"), kind="mediated")
+model.add_transition(source="S", target="E", params=("beta", "Iv"), kind="mediated")
 # Transmissions: Asymptomatic compartment
 model.add_transition(source="S", target="E", params=("beta_a", "A"), kind="mediated")
+model.add_transition(source="S", target="E", params=("beta_a", "Ap"), kind="mediated")
+model.add_transition(source="S", target="E", params=("beta_a", "Av"), kind="mediated")
 # Latent transitions
-model.add_transition(source="E", target="I", params="sigma", kind="spontaneous")
-model.add_transition(source="E", target="A", params="sigma", kind="spontaneous")
+model.add_transition(source="E", target="I", params="0.5*sigma", kind="spontaneous")
+model.add_transition(source="E", target="A", params="0.5*sigma", kind="spontaneous")
 # Recoveries
-model.add_transition(source="I", target="R", params="gamma", kind="spontaneous") 
+model.add_transition(source="I", target="R", params="gamma", kind="spontaneous")
 model.add_transition(source="A", target="R", params="gamma", kind="spontaneous")
 
-  
+
 # -- Placebo arm
 # Transmissions: Infectious compartments
-model.add_transition(source="Sp", target="Ep", params=("beta", "I"), kind="mediated") 
-model.add_transition(source="Sp", target="Ep", params=("beta", "Ip"), kind="mediated") 
-model.add_transition(source="Sp", target="Ep", params=("beta", "Iv"), kind="mediated") 
+model.add_transition(source="Sp", target="Ep", params=("beta", "I"), kind="mediated")
+model.add_transition(source="Sp", target="Ep", params=("beta", "Ip"), kind="mediated")
+model.add_transition(source="Sp", target="Ep", params=("beta", "Iv"), kind="mediated")
 # Transmissions: Asymptomatic compartments
 model.add_transition(source="Sp", target="Ep", params=("beta_a", "A"), kind="mediated")
+model.add_transition(source="Sp", target="Ep", params=("beta_a", "Ap"), kind="mediated")
+model.add_transition(source="Sp", target="Ep", params=("beta_a", "Av"), kind="mediated")
 # Latent transitions
-model.add_transition(source="Ep", target="Ip", params="sigma", kind="spontaneous")
-model.add_transition(source="Ep", target="A", params="sigma", kind="spontaneous")
+model.add_transition(source="Ep", target="Ip", params="0.5*sigma", kind="spontaneous")
+model.add_transition(source="Ep", target="Ap", params="0.5*sigma", kind="spontaneous")
 # Recoveries
-model.add_transition(source="Ip", target="PI", params="gamma", kind="spontaneous") 
+model.add_transition(source="Ip", target="PI", params="gamma", kind="spontaneous")
+model.add_transition(source="Ap", target="PA", params="gamma", kind="spontaneous")
 
 
 # -- Vaccine arm
 # Leaky vaccine
 # Transmissions: Infectious compartments
-model.add_transition(source="V", target="Ev", params=("beta*(1-VE)", "I"), kind="mediated") 
-model.add_transition(source="V", target="Ev", params=("beta*(1-VE)", "Ip"), kind="mediated") 
-model.add_transition(source="V", target="Ev", params=("beta*(1-VE)", "Iv"), kind="mediated") 
+model.add_transition(source="V", target="Ev", params=("beta*(1-VE)", "I"), kind="mediated")
+model.add_transition(source="V", target="Ev", params=("beta*(1-VE)", "Ip"), kind="mediated")
+model.add_transition(source="V", target="Ev", params=("beta*(1-VE)", "Iv"), kind="mediated")
 # Transmissions: Asymptomatic compartments
 model.add_transition(source="V", target="Ev", params=("beta_a*(1-VE)", "A"), kind="mediated")
+model.add_transition(source="V", target="Ev", params=("beta_a*(1-VE)", "Ap"), kind="mediated")
+model.add_transition(source="V", target="Ev", params=("beta_a*(1-VE)", "Av"), kind="mediated")
 
 # Waning immunity
-model.add_transition(source="V", target="Sv", params=("w"), kind="spontaneous") 
+model.add_transition(source="V", target="Sv", params=("w"), kind="spontaneous")
 
 # No more vaccine immunity
 # Transmissions: Infectious compartments
-model.add_transition(source="Sv", target="Ev", params=("beta", "I"), kind="mediated") 
-model.add_transition(source="Sv", target="Ev", params=("beta", "Ip"), kind="mediated") 
-model.add_transition(source="Sv", target="Ev", params=("beta", "Iv"), kind="mediated") 
+model.add_transition(source="Sv", target="Ev", params=("beta", "I"), kind="mediated")
+model.add_transition(source="Sv", target="Ev", params=("beta", "Ip"), kind="mediated")
+model.add_transition(source="Sv", target="Ev", params=("beta", "Iv"), kind="mediated")
 # Transmissions: Asymptomatic compartments
 model.add_transition(source="Sv", target="Ev", params=("beta_a", "A"), kind="mediated")
+model.add_transition(source="Sv", target="Ev", params=("beta_a", "Ap"), kind="mediated")
+model.add_transition(source="Sv", target="Ev", params=("beta_a", "Av"), kind="mediated")
 
 # Latent transitions
-model.add_transition(source="Ev", target="Iv", params="sigma", kind="spontaneous")
-model.add_transition(source="Ev", target="A", params="sigma", kind="spontaneous")
+model.add_transition(source="Ev", target="Iv", params="0.5*sigma", kind="spontaneous")
+model.add_transition(source="Ev", target="Av", params="0.5*sigma", kind="spontaneous")
 # Recoveries
 model.add_transition(source="Iv", target="VI", params="gamma", kind="spontaneous")
-
-
-### Initial conditions:
-N = model.population.Nk
-s0 = 0.9999
-i0 = 0.0001
+model.add_transition(source="Av", target="VA", params="gamma", kind="spontaneous")
 
 ## Run simulations
 results = model.run_simulations(
@@ -159,10 +173,22 @@ plot_quantiles(df_quantiles, columns=[ "Sp_total", "Ep_total", "Ip_total","PI_to
 plot_quantiles(df_quantiles, columns=["Sv_total", "Ev_total", "Iv_total","VI_total", "V_total",], ax=plt.subplots(figsize=(10, 4), dpi=100)[1]) # vaccine arm
 
 
-## Compute VE estimate
+## Compute VE estimate at the end of the follow-up window
+eval_date = (datetime.strptime(rec_end, "%Y-%m-%d") + timedelta(weeks=follow_up_weeks)).strftime("%Y-%m-%d")
 dfq = df_quantiles
-finals = dfq[(dfq['date'] == end + " 00:00:00") & (dfq['quantile'] == 0.5)] # Median compartment count at final time
+finals = dfq[(dfq['date'] == eval_date + " 00:00:00") & (dfq['quantile'] == 0.5)] # Median compartment count at follow-up end
 
-VEhat = 1 - finals['VI_total']/finals['PI_total'] # 1 - (vaccine arm infections)/(placebo arm infections)
+# Include active symptomatic infections (Ip, Iv) and divide by each arm's total enrolled (pi_0, pi_1)
+placebo_cases = finals['PI_total'] + finals['Ip_total']
+placebo_total = (finals['Sp_total'] + finals['Ep_total'] + finals['Ip_total'] +
+                 finals['PI_total'] + finals['Ap_total'] + finals['PA_total'])
+pi_0 = placebo_cases / placebo_total
+
+vaccine_cases = finals['VI_total'] + finals['Iv_total']
+vaccine_total = (finals['V_total'] + finals['Sv_total'] + finals['Ev_total'] +
+                 finals['Iv_total'] + finals['VI_total'] + finals['Av_total'] + finals['VA_total'])
+pi_1 = vaccine_cases / vaccine_total
+
+VEhat = 1 - (pi_1 / pi_0) # 1 - (vaccine arm infection proportion)/(placebo arm infection proportion)
 print("VE estimate: ", VEhat)
 plt.show()  # plot_quantiles never shows figures itself
