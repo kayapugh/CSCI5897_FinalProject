@@ -165,8 +165,9 @@ base_results = model.run_simulations(
 base_med = base_results.get_quantiles_compartments()
 base_med = base_med[base_med['quantile'] == 0.5].reset_index(drop=True)
 
-peak_day = int(base_med['I_total'].idxmax())
-print(f"Epidemic peak occurs on Day {peak_day}")
+daily_incidence = -base_med['S_total'].diff()
+peak_day = int(daily_incidence.idxmax())
+print(f"Epidemic peak (daily incidence) occurs on Day {peak_day}")
 
 ## Set trial timing relative to peak: -0.10 (-10%), 0.0 (Base/Peak), +0.10 (+10%)
 timing_shift = 0  # Change this to the desired RCT shift
