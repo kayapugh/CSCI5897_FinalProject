@@ -18,40 +18,28 @@ Requires [uv](https://docs.astral.sh/uv/). `uv run` installs Python dependencies
 
 | Path | Contents |
 |---|---|
-| `BaseInfluenzaModel.py` | Exploratory epidemic model without a trial |
-| `AoNinfluenzaModel.py`, `LeakyInfluenzaModel.py` | Exploratory trial models |
-| `src/csci5897_finalproject/` | Fixed-sample-size comparison module (below) |
-| `scripts/`, `tests/` | Assumption checks and tests |
-| `results/`, `figures/` | Saved outputs of the module |
-| `docs/` | Module notes, design and implementation plan |
+| `BaseInfluenzaModel.py` | Epidemic model without a trial |
+| `AoNinfluenzaModel.py`, `LeakyInfluenzaModel.py` | Trial models; the only place the models are defined |
+| `sweep.py` | Runs the two trial models over trial timings |
+| `visualizations.py` | Draws bar charts from the sweep results |
+| `results/`, `figures/` | Saved outputs |
+| `docs/` | Design history of an earlier, removed module |
 
-The three exploratory scripts run on their own, for example `uv run python AoNinfluenzaModel.py`, and show plots. They have [known problems](docs/fixed-n-ve.md#problems-in-the-original-scripts) (including about 80 trial participants instead of 4,000), so use the module's results for the report.
+Each model script also runs on its own, for example `uv run python AoNinfluenzaModel.py`, and shows plots.
 
-## Module: fixed-sample-size VE comparison
-
-Compares AoN and leaky vaccines (nominal efficacy 60%) in a 4,000-person trial: 7 start times from 30% before to 30% after the epidemic peak, follow-up of 2, 4, 8 or 12 weeks, with and without waning. Each participant is followed from 14 days after enrollment. It uses repaired copies of the exploratory models. **Sample size and power are not analysed yet.**
+## Sweep and charts
 
 ```sh
-uv run python -m csci5897_finalproject.sweep   # simulate and check; writes results/
-uv run python -m csci5897_finalproject.plots   # draws figures/ from results/
-uv run python scripts/assumption_checks.py     # checks behind two stated limitations
-uv run pytest                                  # tests
+uv run python sweep.py            # writes results/sweep.csv (--workers, default 4; --seed; --out)
+uv run python visualizations.py   # reads results/sweep.csv, writes figures/
 ```
 
-Start with `results/fixed_n_results.csv`, `figures/epidemic.png` and `figures/ve_grid_risk_nowaning.png`.
+The sweep runs the AoN and leaky scripts for 7 trial starts from 30% before to 30% after the epidemic peak, follow-up of 2, 4, 8 or 12 weeks, with and without waning. It records each script's efficacy estimate and its required total sample size for 90% power.
 
-Vaccine efficacy after 12 weeks without waning, `AoN / leaky`:
-
-| Trial start | Cumulative risk | Incidence rate |
-|---|---|---|
-| 30% before peak | 59.9 / 54.5% | 67.3 / 62.4% |
-| Peak | 59.9 / 58.4% | 62.2 / 60.7% |
-| 30% after peak (too few cases to be reliable) | 59.6 / 60.0% | 60.0 / 60.4% |
+`sweep.py` does not edit the model scripts. Before each run it replaces three lines in memory: `timing_shift = ...`, `follow_up_weeks = ...` and the `"w": ...` parameter. If a script no longer has exactly one match for each, the sweep stops with an error.
 
 When quoting results:
 
-- Do not interpret AoN-vs-leaky differences for starts 10% or more after the peak, or in the 2-week results at the peak: they are within simulation noise.
-- Figure whiskers show the approximate spread of a single trial. They are not a significance test.
-- The independent check tests the code, not the modeling assumptions (for example, there is no age structure).
-
-Definitions, full results and all limitations: [docs/fixed-n-ve.md](docs/fixed-n-ve.md).
+- The scripts enroll about 1,300-1,800 people per arm, not 2,000, and have no delay between vaccination and immunity.
+- Each value comes from the median of 100 stochastic runs with a 1-day time step, using one seed. There are no error bars.
+- Results depend on the seed, most at late starts. Between seeds 20261129 (default) and 1, the AoN required sample size at +30% with waning and 4-week follow-up went from about 3,700 to 6,500. Check another seed before interpreting a difference.
