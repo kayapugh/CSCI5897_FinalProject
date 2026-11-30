@@ -215,7 +215,7 @@ Without waning: AoN cumulative-risk VE is 59.6% to 60.0%; leaky is 54.5% to 60.1
 - Trial vaccination does not affect transmission. `scripts/assumption_checks.py` (differential equations; AoN: the protected 60% of the 2,000 vaccinees leave the susceptibles; leaky: all 2,000 are infected at 40% of the normal rate; no waning; starts -30% and peak; F = 28 and 84): expected placebo cases fall by 2.3 to 3.7%, cumulative-risk VE changes by at most 0.16 points and incidence-rate VE by at most 0.22.
 - Asymptomatic infections count as neither cases nor continuing person-time; a real trial would not see them.
 - Cases are dated by infection, about 1.5 days before symptom onset.
-- Peak day, and so each start day, depends on the arbitrary 10 initial infections.
+- Peak day, and so the start days, depend on the arbitrary 10 initial infections and on the random seed (the curve is flat at the top, so a seed can move the peak by a day).
 - Waning results differ from the paper's (AoN, trial at peak, F = 28: 56.9% here against their influenza 59.4%); their method is not published in enough detail to explain it.
 - The `dt = 0.025` time step leaves up to a few percent error in absolute risk; VE is much less affected.
 - The incidence-rate range has not been checked by simulation. With independent binomial case counts (`scripts/assumption_checks.py`), the cumulative-risk range captured 93.1 to 95.1% of simulated trials in `ok` rows (median 94.7%) and 91.0 to 93.3% in `sparse` rows (median 92.5%).
