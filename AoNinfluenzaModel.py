@@ -23,6 +23,7 @@ from epydemix.utils import convert_to_2Darray, compute_simulation_dates
 from epydemix.population import load_epydemix_population
 
 import numpy as np
+from scipy.stats import norm
 import matplotlib.pyplot as plt
 
 
@@ -72,20 +73,9 @@ i0 = 0.0001
 start = "2024-01-01"
 end = "2024-09-01"
 
-# Recruitment period start/end dates
-# !! this is what you would update to change the RCT timing
-rec_start = "2024-01-01"
-rec_end = "2024-01-28"
-follow_up_weeks = 4  # 4, 8, or 12 weeks
-
-pre_rec = compute_simulation_dates(start_date=start, end_date=rec_start)
-post_rec = compute_simulation_dates(start_date=rec_end, end_date=end)
-
-rec_period = 7*4  # 4 weeks
-rec_rate = 4000/np.sum(N)/rec_period
-recruitment = [0]*(len(pre_rec)-1)+[rec_rate]*rec_period+[0]*(len(post_rec)-1)
-
-model.add_parameter(parameter_name="recruitment_rate", value = recruitment)
+# Initialize recruitment_rate to 0 for the baseline peak-finding pass
+all_dates = compute_simulation_dates(start_date=start, end_date=end)
+model.add_parameter(parameter_name="recruitment_rate", value=[0] * len(all_dates))
 
 ### Add transitions: 
 
@@ -163,11 +153,49 @@ model.add_transition(source="Ev", target="Av", params="0.5*sigma", kind="spontan
 model.add_transition(source="Iv", target="VI", params="gamma", kind="spontaneous")
 model.add_transition(source="Av", target="VA", params="gamma", kind="spontaneous")
 
-## Run simulations
+## Run baseline pass (no recruitment) to find epidemic peak day
+base_results = model.run_simulations(
+    initial_conditions_dict={"S": s0*N, "I": i0*N},
+    start_date=start,
+    end_date=end,
+    Nsim=50,
+)
+base_med = base_results.get_quantiles_compartments()
+base_med = base_med[base_med['quantile'] == 0.5].reset_index(drop=True)
+
+peak_day = int(base_med['I_total'].idxmax())
+print(f"Epidemic peak occurs on Day {peak_day}")
+
+## Set trial timing relative to peak: -0.10 (-10%), 0.0 (Base/Peak), +0.10 (+10%)
+timing_shift = 0  # Change this to the desired RCT shift
+trial_start_day = round(peak_day * (1 + timing_shift))
+
+start_dt = datetime.strptime(start, "%Y-%m-%d")
+rec_period = 7 * 4   # 4 weeks (28 days)
+follow_up_weeks = 4  # 2, 4, 8, or 12 weeks
+
+rec_start_dt = start_dt + timedelta(days=trial_start_day)
+rec_end_dt = rec_start_dt + timedelta(days=rec_period - 1)  # 28 days inclusive
+
+rec_start = rec_start_dt.strftime("%Y-%m-%d")
+rec_end = rec_end_dt.strftime("%Y-%m-%d")
+print(f"Trial timing ({timing_shift:+.0%}): Day {trial_start_day} ({rec_start} to {rec_end})")
+
+## Build shifted recruitment_rate scaled to remaining susceptibles at trial start
+pre_rec = compute_simulation_dates(start_date=start, end_date=rec_start)
+post_rec = compute_simulation_dates(start_date=rec_end, end_date=end)
+
+S_at_start = base_med.loc[trial_start_day, 'S_total']
+rec_rate = 4000 / S_at_start / rec_period
+recruitment = [0]*(len(pre_rec)-1) + [rec_rate]*rec_period + [0]*(len(post_rec)-1)
+
+model.add_parameter(parameter_name="recruitment_rate", value=recruitment)
+
+## Run main simulations with RCT recruitment
 results = model.run_simulations(
     initial_conditions_dict={"S": s0*N, "I": i0*N},
-    start_date= start,
-    end_date= end,
+    start_date=start,
+    end_date=end,
     Nsim=100,
 )
 
@@ -197,7 +225,26 @@ vaccine_total = (finals['V_total'] + finals['Sv_total'] + finals['Ev_total'] +
 pi_1 = vaccine_cases / vaccine_total
 
 VEhat = 1 - (pi_1 / pi_0) # 1 - (vaccine arm infection proportion)/(placebo arm infection proportion)
-print("VE estimate: ", VEhat)
+
+# Extract scalar values from the 1-row DataFrame slice
+p0 = pi_0.iloc[0]
+p1 = pi_1.iloc[0]
+n0 = placebo_total.iloc[0]
+n1 = vaccine_total.iloc[0]
+ve_est = VEhat.iloc[0]
+
+# Critical Z-values (alpha = 0.05 two-sided, target power = 90%)
+z_alpha = norm.ppf(1 - 0.05 / 2)   # ~1.96
+z_beta_target = norm.ppf(0.90)     # ~1.28
+
+# Required sample size per arm (and total) for 90% power (Kim et al. formula)
+n_req_per_arm = ((z_alpha + z_beta_target) ** 2) * (p0 * (1 - p0) + p1 * (1 - p1)) / ((p0 - p1) ** 2)
+n_req_total = 2 * n_req_per_arm
+
+print(f"VE estimate:                {ve_est * 100:.2f}%")
+print(f"Enrolled (placebo/vaccine): {n0:.0f} / {n1:.0f} (total: {n0 + n1:.0f})")
+print(f"Required sample size (90%): {n_req_per_arm:.0f} per arm (total: {n_req_total:.0f})")
+
 plt.show()  # plot_quantiles never shows figures itself
 
 
