@@ -91,7 +91,7 @@ wheels = [
 [[package]]
 name = "csci5897-finalproject"
 version = "0.1.0"
-source = { editable = "." }
+source = { virtual = "." }
 dependencies = [
     { name = "epydemix" },
     { name = "matplotlib" },
