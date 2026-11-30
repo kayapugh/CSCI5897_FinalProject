@@ -1,4 +1,4 @@
-"""Reproduce the two assumption checks quoted under Limitations in the README.
+"""Reproduce the two assumption checks quoted under Limitations in docs/fixed-n-ve.md.
 
     uv run python scripts/assumption_checks.py
 
