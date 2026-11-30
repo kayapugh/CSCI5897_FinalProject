@@ -23,6 +23,7 @@ from epydemix.utils import convert_to_2Darray, compute_simulation_dates
 from epydemix.population import load_epydemix_population
 
 import numpy as np
+from scipy.stats import norm
 import matplotlib.pyplot as plt
 
 
@@ -190,5 +191,24 @@ vaccine_total = (finals['V_total'] + finals['Sv_total'] + finals['Ev_total'] +
 pi_1 = vaccine_cases / vaccine_total
 
 VEhat = 1 - (pi_1 / pi_0) # 1 - (vaccine arm infection proportion)/(placebo arm infection proportion)
-print("VE estimate: ", VEhat)
+
+# Extract scalar values from the 1-row DataFrame slice
+p0 = pi_0.iloc[0]
+p1 = pi_1.iloc[0]
+n0 = placebo_total.iloc[0]
+n1 = vaccine_total.iloc[0]
+ve_est = VEhat.iloc[0]
+
+# Critical Z-values (alpha = 0.05 two-sided, target power = 90%)
+z_alpha = norm.ppf(1 - 0.05 / 2)   # ~1.96
+z_beta_target = norm.ppf(0.90)     # ~1.28
+
+# Required sample size per arm (and total) for 90% power (Kim et al. formula)
+n_req_per_arm = ((z_alpha + z_beta_target) ** 2) * (p0 * (1 - p0) + p1 * (1 - p1)) / ((p0 - p1) ** 2)
+n_req_total = 2 * n_req_per_arm
+
+print(f"VE estimate:                {ve_est * 100:.2f}%")
+print(f"Enrolled (placebo/vaccine): {n0:.0f} / {n1:.0f} (total: {n0 + n1:.0f})")
+print(f"Required sample size (90%): {n_req_per_arm:.0f} per arm (total: {n_req_total:.0f})")
+
 plt.show()  # plot_quantiles never shows figures itself
