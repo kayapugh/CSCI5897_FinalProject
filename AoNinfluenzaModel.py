@@ -25,6 +25,7 @@ from epydemix.population import load_epydemix_population
 import numpy as np
 from scipy.stats import norm
 import matplotlib.pyplot as plt
+from seed import SEED
 
 
 #### Paper's parameters 
@@ -159,6 +160,7 @@ base_results = model.run_simulations(
     start_date=start,
     end_date=end,
     Nsim=50,
+    rng=SEED,
 )
 base_med = base_results.get_quantiles_compartments()
 base_med = base_med[base_med['quantile'] == 0.5].reset_index(drop=True)
@@ -197,6 +199,7 @@ results = model.run_simulations(
     start_date=start,
     end_date=end,
     Nsim=100,
+    rng=SEED,
 )
 
 # Extract and plot quantiles of compartment counts

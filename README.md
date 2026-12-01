@@ -36,7 +36,9 @@ uv run python visualizations.py   # reads results/sweep.csv, writes figures/
 
 The sweep runs the AoN and leaky scripts, with 14-day recruitment, for 7 trial starts from 30% before to 30% after the epidemic peak, follow-up of 2, 4, 8 or 12 weeks, with and without waning. It records each script's efficacy estimate and its required total sample size for 90% power.
 
-`sweep.py` does not edit the model scripts. Before each run it replaces three lines in memory: `timing_shift = ...`, `follow_up_weeks = ...` and the `"w": ...` parameter. If a script no longer has exactly one match for each, the sweep stops with an error.
+`sweep.py` does not edit the model scripts. Before each run it replaces four lines in memory: `timing_shift = ...`, `follow_up_weeks = ...`, the `"w": ...` parameter and `from seed import SEED` (set to `--seed`). If a script no longer has exactly one match for each, the sweep stops with an error.
+
+`seed.py` holds the random seed. The model scripts use it when run directly, and it is the default for `--seed`.
 
 When quoting results:
 
