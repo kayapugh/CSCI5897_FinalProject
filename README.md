@@ -34,12 +34,12 @@ uv run python sweep.py            # writes results/sweep.csv (--workers, default
 uv run python visualizations.py   # reads results/sweep.csv, writes figures/
 ```
 
-The sweep runs the AoN and leaky scripts for 7 trial starts from 30% before to 30% after the epidemic peak, follow-up of 2, 4, 8 or 12 weeks, with and without waning. It records each script's efficacy estimate and its required total sample size for 90% power.
+The sweep runs the AoN and leaky scripts, with 14-day recruitment, for 7 trial starts from 30% before to 30% after the epidemic peak, follow-up of 2, 4, 8 or 12 weeks, with and without waning. It records each script's efficacy estimate and its required total sample size for 90% power.
 
 `sweep.py` does not edit the model scripts. Before each run it replaces three lines in memory: `timing_shift = ...`, `follow_up_weeks = ...` and the `"w": ...` parameter. If a script no longer has exactly one match for each, the sweep stops with an error.
 
 When quoting results:
 
-- The scripts enroll about 1,300-1,800 people per arm, not 2,000, and have no delay between vaccination and immunity.
+- The scripts enroll about 1,600-1,900 people per arm, not 2,000, and have no delay between vaccination and immunity.
 - Each value comes from the median of 100 stochastic runs with a 1-day time step, using one seed. There are no error bars.
-- Results depend on the seed, most at late starts. Between seeds 20261129 (default) and 1, the AoN required sample size at +30% with waning and 4-week follow-up went from about 3,700 to 6,500. Check another seed before interpreting a difference.
+- Results depend on the seed, most at late starts. Between seeds 20261129 (default) and 1, the AoN required sample size at +30% with waning and 4-week follow-up went from about 2,200 to 2,800, and the peak day moved from 73 to 76. Check another seed before interpreting a difference.
