@@ -33,7 +33,7 @@ CHARTS = {
 
 
 def bar_chart(rows: pd.DataFrame, column: str, scale: float, ylabel: str, title: str,
-              reference: float | None, ylim: tuple[float, float], path: Path) -> None:
+              reference: float | None, ylim: tuple[float, float], rec_days: int, path: Path) -> None:
     fig, axes = plt.subplots(2, 4, figsize=(6.5, 4.6), sharey=True, layout="constrained")
     *panels, key = axes.flat
     for ax, (offset, panel) in zip(panels, rows.groupby("start_offset_pct"), strict=True):
@@ -53,7 +53,8 @@ def bar_chart(rows: pd.DataFrame, column: str, scale: float, ylabel: str, title:
         ax.grid(axis="y")
     key.axis("off")
     key.legend(*panels[0].get_legend_handles_labels(), loc="upper left", borderaxespad=0)
-    key.text(0, 0.55, "Start days:\nAoN / leaky\n\nNo error bars:\nthe model scripts\ngive none.",
+    key.text(0, 0.55, f"Start days:\nAoN / leaky\n\nRecruitment:\n{rec_days} days\n\n"
+             "No error bars:\nthe model scripts\ngive none.",
              transform=key.transAxes, va="top", fontsize=7, color=INK_2)
     fig.suptitle(title)
     fig.supylabel(ylabel, color=MUTED)
@@ -68,6 +69,7 @@ def main() -> None:
     bad = ~np.isfinite(results[[chart[0] for chart in CHARTS.values()]]).all(axis=1)
     if bad.any():
         raise SystemExit(f"Cannot plot non-finite results:\n{results[bad].to_string(index=False)}")
+    rec_days, = results["rec_period"].unique()  # fails if the CSV mixes recruitment lengths
     figures = ROOT / "figures"
     figures.mkdir(exist_ok=True)
     with plt.rc_context(STYLE):
@@ -78,7 +80,7 @@ def main() -> None:
                 values = scale * results[column]
                 ylim = (min(0, values.min()), top or 1.05 * values.max())
                 path = figures / f"{prefix}_{'waning' if waning else 'nowaning'}.png"
-                bar_chart(rows, column, scale, ylabel, f"{title}, {setting}", reference, ylim, path)
+                bar_chart(rows, column, scale, ylabel, f"{title}, {setting}", reference, ylim, rec_days, path)
                 print(path)
 
 

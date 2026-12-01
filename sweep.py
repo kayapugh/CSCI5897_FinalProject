@@ -27,7 +27,7 @@ MODELS = {"aon": "AoNinfluenzaModel.py", "leaky": "LeakyInfluenzaModel.py"}
 OFFSETS = range(-30, 31, 10)  # trial start relative to the peak, percent
 WEEKS = (2, 4, 8, 12)  # follow-up after recruitment ends
 WANING = (0.0, 0.0056)  # per day
-OUTPUTS = ("peak_day", "trial_start_day", "ve_est", "p0", "p1", "n0", "n1", "n_req_total")
+OUTPUTS = ("peak_day", "trial_start_day", "rec_period", "ve_est", "p0", "p1", "n0", "n1", "n_req_total")
 
 
 def swap(source: str, pattern: str, new: str) -> str:
@@ -46,9 +46,9 @@ def run_one(model: str, offset: int, weeks: int, waning: float, seed: int) -> di
 
     # epydemix asks numpy for an unseeded generator; hand it a seeded one instead.
     # The same seed on every call: library imports also call this, so a counter would drift.
+    # Both models get it too, so their identical no-recruitment passes find the same peak.
     real_rng = np.random.default_rng
-    run_seed = [seed, list(MODELS).index(model)]
-    np.random.default_rng = lambda s=None: real_rng(run_seed if s is None else s)
+    np.random.default_rng = lambda s=None: real_rng(seed if s is None else s)
     script = {"__name__": "__main__"}
     try:
         with contextlib.redirect_stdout(io.StringIO()), warnings.catch_warnings():

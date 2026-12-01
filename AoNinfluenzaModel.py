@@ -171,11 +171,11 @@ timing_shift = 0  # Change this to the desired RCT shift
 trial_start_day = round(peak_day * (1 + timing_shift))
 
 start_dt = datetime.strptime(start, "%Y-%m-%d")
-rec_period = 7 * 4   # 4 weeks (28 days)
+rec_period = 7 * 2   # 2 weeks (14 days)
 follow_up_weeks = 4  # 2, 4, 8, or 12 weeks
 
 rec_start_dt = start_dt + timedelta(days=trial_start_day)
-rec_end_dt = rec_start_dt + timedelta(days=rec_period - 1)  # 28 days inclusive
+rec_end_dt = rec_start_dt + timedelta(days=rec_period - 1)  # 14 days inclusive
 
 rec_start = rec_start_dt.strftime("%Y-%m-%d")
 rec_end = rec_end_dt.strftime("%Y-%m-%d")
