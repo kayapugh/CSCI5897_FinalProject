@@ -1,7 +1,7 @@
 """Run the team's model scripts over trial timings and save one row per run.
 
 The model scripts are the only place the models live. They are not edited: a few
-hard-coded lines are replaced in memory before each run.
+hard-coded lines, including the seed import, are replaced in memory before each run.
 
     uv run python sweep.py [--out DIR] [--workers N] [--seed N]
 """
@@ -19,8 +19,9 @@ import matplotlib
 
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
-import numpy as np
 import pandas as pd
+
+from seed import SEED
 
 ROOT = Path(__file__).parent
 MODELS = {"aon": "AoNinfluenzaModel.py", "leaky": "LeakyInfluenzaModel.py"}
@@ -43,19 +44,14 @@ def run_one(model: str, offset: int, weeks: int, waning: float, seed: int) -> di
     source = swap(source, r"^timing_shift = .*$", f"timing_shift = {offset / 100}")
     source = swap(source, r"^follow_up_weeks = .*$", f"follow_up_weeks = {weeks}")
     source = swap(source, r'"w":\s*[\d.]+', f'"w": {waning}')
+    source = swap(source, r"^from seed import SEED$", f"SEED = {seed}")
 
-    # epydemix asks numpy for an unseeded generator; hand it a seeded one instead.
-    # The same seed on every call: library imports also call this, so a counter would drift.
-    # Both models get it too, so their identical no-recruitment passes find the same peak.
-    real_rng = np.random.default_rng
-    np.random.default_rng = lambda s=None: real_rng(seed if s is None else s)
     script = {"__name__": "__main__"}
     try:
         with contextlib.redirect_stdout(io.StringIO()), warnings.catch_warnings():
             warnings.filterwarnings("ignore", message=".*non-interactive")  # plt.show() under Agg
             exec(compile(source, MODELS[model], "exec"), script)
     finally:
-        np.random.default_rng = real_rng
         plt.close("all")
 
     return {
@@ -69,7 +65,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(description="Sweep the model scripts over trial timings.")
     parser.add_argument("--out", type=Path, default=ROOT / "results", help="output folder")
     parser.add_argument("--workers", type=int, default=4, help="parallel processes (default: 4)")
-    parser.add_argument("--seed", type=int, default=20261129, help="random seed")
+    parser.add_argument("--seed", type=int, default=SEED,help="random seed")
     args = parser.parse_args()
 
     runs = list(product(MODELS, OFFSETS, WEEKS, WANING))
