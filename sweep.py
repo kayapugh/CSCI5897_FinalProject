@@ -27,7 +27,7 @@ MODELS = {"aon": "AoNinfluenzaModel.py", "leaky": "LeakyInfluenzaModel.py"}
 OFFSETS = range(-30, 31, 10)  # trial start relative to the peak, percent
 WEEKS = (2, 4, 8, 12)  # follow-up after recruitment ends
 WANING = (0.0, 0.0056)  # per day
-OUTPUTS = ("peak_day", "trial_start_day", "ve_est", "p0", "p1", "n0", "n1", "n_req_total")
+OUTPUTS = ("peak_day", "trial_start_day", "rec_period", "ve_est", "p0", "p1", "n0", "n1", "n_req_total")
 
 
 def swap(source: str, pattern: str, new: str) -> str:
